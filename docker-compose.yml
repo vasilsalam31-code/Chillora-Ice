@@ -1,0 +1,75 @@
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: chillora-postgres
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      POSTGRES_DB: ${DB_NAME}
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./database/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - chillora-network
+
+  upload-api:
+    build:
+      context: ./app/upload-api
+    image: chillora-upload-api:1.0.0
+    container_name: chillora-upload-api
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+    ports:
+      - "5002:5000"
+    volumes:
+      - shared-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/healthz')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - chillora-network
+
+  thumb-worker:
+    build:
+      context: ./app/thumb-worker
+    image: chillora-thumb-worker:1.0.0
+    container_name: chillora-thumb-worker
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DB_HOST: postgres
+      DB_PORT: 5432
+    volumes:
+      - shared-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - chillora-network
+
+volumes:
+  postgres-data:
+  shared-data:
+
+networks:
+  chillora-network:
+    driver: bridge

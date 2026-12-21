@@ -1,0 +1,23 @@
+# Environment secrets
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Docker
+.docker/
+
+# Git and editor
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Temporary test files
+test-upload.png
+test-thumbnail.jpg
+
+# Logs
+*.log
